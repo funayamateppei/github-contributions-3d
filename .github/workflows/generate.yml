@@ -20,12 +20,8 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  generate:
+  build:
     runs-on: ubuntu-latest
-
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
 
     steps:
       - name: Checkout repository
@@ -59,6 +55,18 @@ jobs:
         with:
           path: public
 
+  # 同一ジョブ内でアップロード直後に deploy-pages を呼ぶと、アーティファクト一覧への
+  # 反映が間に合わず "No artifacts named github-pages" で落ちることがある。
+  # sleep やリトライではなくジョブを分けて間を空ける（公式サンプルと同じ構成）。
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5
